@@ -1,57 +1,94 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:my_portfolio_web_app/data/theme/app_colors.dart';
+import 'package:my_portfolio_web_app/data/values/textstyles.dart';
 
 class AppTheme {
-  late ThemeData theme;
+  /// Corners of every box, button, field and tag on the site.
+  static const radius = BorderRadius.all(Radius.circular(8));
 
-  AppTheme() {
-    theme = ThemeData(
-      primarySwatch: MaterialColor(
-        0xFF9CEFFF,
-        getSwatch(AppColors.primary),
+  static const _shape = RoundedRectangleBorder(borderRadius: radius);
+  static const _buttonPadding =
+      EdgeInsets.symmetric(horizontal: 24, vertical: 20);
+
+  static OutlineInputBorder _inputBorder(Color color) => OutlineInputBorder(
+        borderRadius: radius,
+        borderSide: BorderSide(color: color),
+      );
+
+  static final ThemeData dark = _build(Brightness.dark, AppColors.dark);
+  static final ThemeData light = _build(Brightness.light, AppColors.light);
+
+  static ThemeData _build(Brightness brightness, AppColors colors) {
+    final textStyles = AppTextStyles(colors);
+    // Buttons skip their own colour fade: it would trail behind the page's
+    // when switching modes and leave their labels unreadable for a moment.
+    return ThemeData(
+      brightness: brightness,
+      extensions: [colors],
+      fontFamily: AppTextStyles.sans,
+      scaffoldBackgroundColor: colors.background,
+      colorScheme: ColorScheme(
+        brightness: brightness,
+        primary: colors.accent,
+        onPrimary: colors.onAccent,
+        secondary: colors.accent,
+        onSecondary: colors.onAccent,
+        surface: colors.background,
+        onSurface: colors.text,
+        error: colors.error,
+        onError: colors.background,
       ),
-      scaffoldBackgroundColor: AppColors.bgColor,
-      visualDensity: VisualDensity.adaptivePlatformDensity,
-      appBarTheme: const AppBarTheme(
-        color: AppColors.transparent,
-        elevation: 0,
-        systemOverlayStyle: SystemUiOverlayStyle.dark,
-        scrolledUnderElevation: 0.0,
+      dividerTheme: DividerThemeData(
+        color: colors.border,
+        space: 1,
+        thickness: 1,
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          shape: _shape,
+          padding: _buttonPadding,
+          textStyle: textStyles.label,
+          animationDuration: Duration.zero,
+        ),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          foregroundColor: colors.text,
+          side: BorderSide(color: colors.borderStrong),
+          shape: _shape,
+          padding: _buttonPadding,
+          textStyle: textStyles.label,
+          animationDuration: Duration.zero,
+        ),
+      ),
+      iconButtonTheme: const IconButtonThemeData(
+        style: ButtonStyle(animationDuration: Duration.zero),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: ButtonStyle(
+          animationDuration: Duration.zero,
+          shape: const WidgetStatePropertyAll(_shape),
+          textStyle: WidgetStatePropertyAll(textStyles.label),
+          foregroundColor: WidgetStateProperty.resolveWith(
+            (states) => states.contains(WidgetState.hovered) ||
+                    states.contains(WidgetState.focused)
+                ? colors.accent
+                : colors.text,
+          ),
+        ),
+      ),
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: colors.surface,
+        hintStyle: textStyles.body,
+        contentPadding:
+            const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+        border: _inputBorder(colors.border),
+        enabledBorder: _inputBorder(colors.border),
+        focusedBorder: _inputBorder(colors.accent),
+        errorBorder: _inputBorder(colors.error),
+        focusedErrorBorder: _inputBorder(colors.error),
       ),
     );
-  }
-
-  Map<int, Color> getSwatch(Color color) {
-    final hslColor = HSLColor.fromColor(color);
-    final lightness = hslColor.lightness;
-
-    /// if [500] is the default color, there are at LEAST five
-    /// steps below [500]. (i.e. 400, 300, 200, 100, 50.) A
-    /// divisor of 5 would mean [50] is a lightness of 1.0 or
-    /// a color of #ffffff. A value of six would be near white
-    /// but not quite.
-    const lowDivisor = 6;
-
-    /// if [500] is the default color, there are at LEAST four
-    /// steps above [500]. A divisor of 4 would mean [900] is
-    /// a lightness of 0.0 or color of #000000
-    const highDivisor = 5;
-
-    final lowStep = (1.0 - lightness) / lowDivisor;
-    final highStep = lightness / highDivisor;
-
-    return {
-      50: (hslColor.withLightness(lightness + (lowStep * 5))).toColor(),
-      100: (hslColor.withLightness(lightness + (lowStep * 4))).toColor(),
-      200: (hslColor.withLightness(lightness + (lowStep * 3))).toColor(),
-      300: (hslColor.withLightness(lightness + (lowStep * 2))).toColor(),
-      400: (hslColor.withLightness(lightness + lowStep)).toColor(),
-      500: (hslColor.withLightness(lightness)).toColor(),
-      600: (hslColor.withLightness(lightness - highStep)).toColor(),
-      700: (hslColor.withLightness(lightness - (highStep * 2))).toColor(),
-      800: (hslColor.withLightness(lightness - (highStep * 3))).toColor(),
-      900: (hslColor.withLightness(lightness - (highStep * 4))).toColor(),
-    };
   }
 }

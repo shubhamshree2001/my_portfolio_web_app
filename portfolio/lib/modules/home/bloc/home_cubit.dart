@@ -57,24 +57,27 @@ class HomeCubit extends Cubit<HomeState> {
     }
   }
 
-  Future<void> submitUserResponseData() async {
+  /// Saves the contact form. Returns whether the save was confirmed; the form
+  /// is only cleared on success so a failed message is never lost.
+  Future<bool> submitUserResponseData() async {
+    if (state.isLoading) return false;
+    emit(state.copyWith(isLoading: true));
     try {
-      // Get a reference to the Firestore collection
-      fbc.CollectionReference userResponseCollection =
-          fbc.FirebaseFirestore.instance.collection('users_contacted');
-
-      await userResponseCollection.add({
-        'name': nameTextController.text,
-        // 'timestamp': DateTime.now(),
-        'email': emailTextController.text,
-        'subject': subjectTextController.text,
-        'message': messageTextController.text,
-      });
-      print('Crowd sourcing data submitted successfully.');
+      // Firestore waits indefinitely while offline, so cap the wait.
+      await fbc.FirebaseFirestore.instance.collection('users_contacted').add({
+        'name': nameTextController.text.trim(),
+        'email': emailTextController.text.trim(),
+        'subject': subjectTextController.text.trim(),
+        'message': messageTextController.text.trim(),
+      }).timeout(const Duration(seconds: 15));
+      clearLocationController();
+      return true;
     } catch (e) {
-      print('Error submitting crowd sourcing data: $e');
+      debugPrint('Error submitting contact form: $e');
+      return false;
+    } finally {
+      emit(state.copyWith(isLoading: false));
     }
-    clearLocationController();
   }
 
   void clearLocationController() {
@@ -108,38 +111,60 @@ class HomeCubit extends Cubit<HomeState> {
     }
   }
 
-  final List<Map<String, String>> expertiseItems = [
-    {
-      "title": Strings.flutter,
-      "iconPath": AppImages.flutterIcon,
-      "expertiseUrls": URLs.flutterUrls,
+  /// Skill name to its icon (null when it has no logo).
+  final Map<String, Map<String, String?>> skillGroups = {
+    "Languages": {
+      "Dart": AppImages.dartSvg,
+      "JavaScript": AppImages.javaScriptSvg,
+      "TypeScript": AppImages.typeScriptSvg,
+      "HTML/CSS": AppImages.html5Svg,
+      "SQL": null,
+      "C++": AppImages.cPlusPlusSvg,
     },
-    {
-      "title": Strings.dart,
-      "iconPath": AppImages.dartIcon,
-      "expertiseUrls": URLs.dartUrls,
+    "Frameworks": {
+      "Flutter": AppImages.flutterSvg,
+      "React": AppImages.reactSvg,
+      "Node.js": AppImages.nodeJsSvg,
+      "Express.js": AppImages.expressSvg,
+      "Tailwind CSS": AppImages.tailwindCssSvg,
     },
-    {
-      "title": Strings.firebase,
-      "iconPath": AppImages.firebaseIcon,
-      "expertiseUrls": URLs.firebaseUrls,
+    "Architecture": {
+      "Clean Architecture": null,
+      "MVVM": null,
+      "Repository Pattern": null,
+      "BLoC/Cubit": null,
+      "GetX": null,
+      "GetIt": null,
     },
-    {
-      "title": Strings.gcp,
-      "iconPath": AppImages.gcpIcon,
-      "expertiseUrls": URLs.gcpUrls,
+    "APIs": {
+      "REST APIs": null,
+      "GraphQL": AppImages.graphQlSvg,
+      "Firebase": AppImages.firebaseSvg,
+      "Hasura": AppImages.hasuraSvg,
+      "Google Cloud TTS": AppImages.googleCloudSvg,
     },
-    {
-      "title": Strings.cPluss,
-      "iconPath": AppImages.cPlusIcon,
-      "expertiseUrls": URLs.cPlusPlus,
+    "Data & tools": {
+      "MySQL": AppImages.mySqlSvg,
+      "MongoDB": AppImages.mongoDbSvg,
+      "AWS": AppImages.awsSvg,
+      "Git": AppImages.gitSvg,
+      "Postman": AppImages.postmanSvg,
+      "Shorebird": null,
+      "Fastlane": AppImages.fastlaneSvg,
+      "Bitbucket Pipelines": AppImages.bitbucketSvg,
     },
-    {
-      "title": Strings.versionControl,
-      "iconPath": AppImages.versionControlIcon,
-      "expertiseUrls": URLs.versionControlUrls,
-    },
-  ];
+  };
+
+  /// Products from [experienceItems] that list [skill].
+  List<({String product, String company})> productsUsing(String skill) => [
+        for (final job in experienceItems)
+          for (final app in job["apps"] as List<Map<String, dynamic>>)
+            if ((app["skills"] as List<String>).contains(skill))
+              (
+                product: app["appName"] as String,
+                company: job["companyName"] as String,
+              ),
+      ];
 
   final List<Map<String, String>> projectItems = [
     {
@@ -162,31 +187,98 @@ class HomeCubit extends Cubit<HomeState> {
     },
   ];
 
+  final List<Map<String, dynamic>> articleItems = [
+    {
+      "title":
+          "Building Interactive Android HomeScreen Widgets with Flutter using home_widget",
+      "shortTitle": "Android home screen widgets",
+      "date": "Nov 2025",
+      "summary":
+          "Android widgets live outside the Flutter UI. How to use the home_widget package to connect them to a Flutter app and make them interactive.",
+      "tags": ["Flutter", "Kotlin", "home_widget"],
+      "url": URLs.homeWidgetArticle,
+    },
+    {
+      "title":
+          "Implementing iOS Notification Scheduling, Actions, and Permissions in Flutter Using Method Channels",
+      "shortTitle": "iOS notifications without plugins",
+      "date": "Nov 2025",
+      "summary":
+          "A complete iOS notification setup without plugins, using Swift's UserNotifications framework and a method channel back to Dart.",
+      "tags": ["Flutter", "Swift", "Method channels"],
+      "url": URLs.iosNotificationArticle,
+    },
+    {
+      "title":
+          "Implementing Android Notification Channels, Actions, Scheduling, and Permissions in Flutter Using Method Channels",
+      "shortTitle": "Android notifications without plugins",
+      "date": "Nov 2025",
+      "summary":
+          "Native Android notifications driven from Flutter, with control over scheduling, action buttons, permissions and surviving a reboot.",
+      "tags": ["Flutter", "Android", "Method channels"],
+      "url": URLs.androidNotificationArticle,
+    },
+  ];
+
   final List<Map<String, dynamic>> experienceItems = [
+    {
+      "companyLogo": AppImages.dataFrontierIcon,
+      "companyName": Strings.dataFrontierCompanyName,
+      "duration": Strings.dataFrontierDuration,
+      "role": Strings.dataFrontierRole,
+      "location": Strings.dataFrontierLocation,
+      "organizationUrls": URLs.dataFrontierUrls,
+      "apps": <Map<String, dynamic>>[
+        {
+          "appName": "AudioScholar",
+          "appLink": "https://dashboard.theaudioscholar.com/",
+          "appDescription":
+              "Turns documents into audio, with tap-to-read and real-time word highlighting. Progressive synthesis cut API requests before playback by about 90% for a 10-minute chapter.",
+          "skills": ["Flutter", "Dart", "Google Cloud TTS"],
+        },
+        {
+          "appName": "FallSight",
+          "appDescription":
+              "Fall-risk analytics for senior-living communities. Built with a database per tenant, AWS Lambda data pipelines, and secure sign-in with SSO and MFA.",
+          "skills": ["AWS"],
+        },
+        {
+          "appName": "Sophie",
+          "appDescription":
+              "An AI chatbot with persistent sessions, plus a role-based analytics dashboard for reviewing conversations.",
+          "skills": ["React", "Node.js", "MySQL"],
+        },
+      ],
+    },
     {
       "companyLogo": AppImages.ambeeIcon,
       "companyName": Strings.ambeeCompanyName,
       "duration": Strings.ambeeDuration,
       "role": Strings.ambeeRole,
       "location": Strings.ambeeLocation,
-      "description": Strings.ambeeDescription,
       "organizationUrls": URLs.ambeeUrls,
-      "apps": [
+      "apps": <Map<String, dynamic>>[
+        {
+          "appName": "AllerTrack",
+          "appLink": "https://play.google.com/store/apps/details?id=com.ambee.allertrack",
+          "appDescription":
+              "Allergy tracking with home screen widgets and Wear OS support. Led research, design and monetization planning, and made heatmap rendering 40% faster.",
+          "skills": ["Flutter", "Dart", "BLoC/Cubit", "Shorebird", "Node.js", "Express.js", "REST APIs"],
+        },
+        {
+          "appName": "ClimaChain",
+          "appLink": "https://clima-chain-v3.getambee.com/",
+          "appDescription":
+              "Dashboards, maps and exports for a climate platform. Pagination, memoization and debounced search made dataset views load 35% faster.",
+          "skills": ["React", "TypeScript"],
+        },
         {
           "appName": "Ambee App",
           "appLink": "https://play.google.com/store/apps/details?id=com.ambee.android",
-          "appDescription": "Ambee App provides real-time environmental data, including air quality, weather, and pollen insights, for better health and well-being."
+          "appDescription":
+              "Environmental tracking with over 100K downloads. Rebuilt with a modern UI and interactive heatmaps, improving stability by 70%.",
+          "skills": ["Flutter", "Dart", "BLoC/Cubit", "GraphQL"],
         },
-        {
-          "appName": "AllerTrack App",
-          "appLink": "https://play.google.com/store/apps/details?id=com.ambee.allertrack",
-          "appDescription": "AllerTrack App helps users monitor allergens, track symptoms, and manage allergy triggers for improved health and comfort."
-        },
-        {
-          "appName": "Allegra Airways Web App",
-          "appLink": "https://airways.allegra.com/",
-          "appDescription": "Allegra Airways offers optimized routing solutions by leveraging air quality and pollen data for a healthier travel experience."
-        }
       ],
     },
     {
@@ -195,14 +287,14 @@ class HomeCubit extends Cubit<HomeState> {
       "duration": Strings.aistheticDuration,
       "role": Strings.aistheticRole,
       "location": Strings.aistheticLocation,
-      "description": Strings.aistheticDescription,
-    "organizationUrls": URLs.aistheticUrls,
-      "apps": [
-      {
-        "appName": "Flocco App",
-        "appLink": "https://play.google.com/store/apps/details?id=com.flocco.app",
-        "appDescription": "Flocco App enables users to effortlessly shop for groceries from their trusted local Kirana stores."
-      },
+      "organizationUrls": URLs.aistheticUrls,
+      "apps": <Map<String, dynamic>>[
+        {
+          "appName": "Flocco",
+          "appDescription":
+              "Grocery shopping from local Kirana stores, with Razorpay payments and location services using Google Maps and Places.",
+          "skills": ["Flutter", "Dart", "Firebase", "Fastlane"],
+        },
       ],
     },
     {
@@ -211,48 +303,17 @@ class HomeCubit extends Cubit<HomeState> {
       "duration": Strings.mindpeersDuration,
       "role": Strings.mindpeersRole,
       "location": Strings.mindpeersLocation,
-      "description": Strings.mindpeersDescription,
       "organizationUrls": URLs.mindpeersUrls,
-      "apps": [
+      "apps": <Map<String, dynamic>>[
         {
           "appName": "MindPeers App",
           "appLink": "https://play.google.com/store/apps/details?id=co.mindpeers",
-          "appDescription": "Manage stress, relationships & anxiety with verified online therapy & counseling."
+          "appDescription":
+              "A mental health app, with Google and Apple sign-in and secure token storage.",
+          "skills": ["Flutter", "Dart", "GetX"],
         },
       ],
     },
-    // {
-    //   "companyLogo": AppImages.studyTableIcon,
-    //   "companyName": Strings.studyTableCompanyname,
-    //   "duration": Strings.studyTableDuration,
-    //   "role": Strings.studyTableRole,
-    //   "location": Strings.studyTableLocation,
-    //   "description": Strings.studyTableDescription,
-    //   "organizationUrls": URLs.studyTableUrls,
-    //   "apps": [
-    //     {
-    //       "appName": "StudyTable",
-    //       "appLink": "",
-    //       "appDescription": "StudyTable App helps students organize their study schedules and resources efficiently for better academic management."
-    //     },
-    //   ],
-    // },
-    // {
-    //   "companyLogo": AppImages.sparksFoundationIcon,
-    //   "companyName": Strings.sparksFoundationCompanyname,
-    //   "duration": Strings.sparksFoundationDuration,
-    //   "role": Strings.sparksFoundationRole,
-    //   "location": Strings.sparksFoundationLocation,
-    //   "description": Strings.sparksFoundationDescription,
-    //   "organizationUrls": URLs.sparksFoundationUrls,
-    //   "apps": [
-    //     {
-    //       "appName": "Kirana App",
-    //       "appLink": "", //"https://play.google.com/store/apps/details?id=com.flocco.app",
-    //       "appDescription": "Flocco App enables users to effortlessly shop for groceries from their trusted local Kirana stores."
-    //     },
-    //   ],
-    // },
   ];
 
   final List<Map<String, String>> educationItems = [

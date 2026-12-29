@@ -25,15 +25,106 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
   <meta name="apple-mobile-web-app-title" content="portfolio">
-  <link rel="apple-touch-icon" href="icons/Icon-192.png">
+  <link rel="apple-touch-icon" href="icons/Icon-192.png?v=5">
 
   <!-- Favicon -->
-  <link rel="icon" type="image/png" href="favicon.png"/>
+  <link rel="icon" type="image/png" href="favicon.png?v=5"/>
 
   <title>Shubham Agrawal's Portfolio</title>
+  <!-- With this id Flutter updates this tag instead of adding a second one. -->
+  <meta id="flutterweb-theme" name="theme-color" content="#0A0A0B">
+  <script>
+    // Same choice as the app: the saved mode if there is one, else the device's.
+    (() => {
+      let dark = matchMedia('(prefers-color-scheme: dark)').matches;
+      try { dark = JSON.parse(localStorage.getItem('GetStorage'))?.dark_theme ?? dark; } catch {}
+      if (dark) return;
+      document.documentElement.classList.add('light');
+      document.querySelector('meta[name=theme-color]').content = '#F6F7F9';
+    })();
+  </script>
+  <link rel="preload" href="assets/assets/fonts/Fraunces-Regular.ttf" as="font" type="font/ttf" crossorigin>
+  <style>
+    @font-face { font-family: SplashSerif; src: url(assets/assets/fonts/Fraunces-Regular.ttf); font-display: block; }
+    /* Copied from lib/data/theme/app_colors.dart. */
+    :root { --bg: #0A0A0B; --text: #F5F1EA; --muted: #9A9FA8; --border: #27272B; --accent: #54C5F8; }
+    :root.light { --bg: #F6F7F9; --text: #14161A; --muted: #565D67; --border: #DDE1E6; --accent: #0560C7; }
+    body { margin: 0; background: var(--bg); }
+    #splash {
+      position: fixed; inset: 0; z-index: 10; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; background: var(--bg); color: var(--text);
+      transition: opacity .5s ease;
+    }
+    /* Only transform and opacity animate, so it stays smooth while Flutter starts. */
+    #splash-dots { display: grid; grid-template-columns: repeat(11, 20px); transition: transform .6s ease-in; }
+    #splash-dots i {
+      width: 4px; height: 4px; margin: 8px; border-radius: 50%; background: var(--accent);
+      opacity: .14; animation: splash-ripple 1.8s ease-in-out infinite; animation-delay: var(--d);
+    }
+    #splash-dots i.off { visibility: hidden; }
+    #splash-name { margin: 28px 0 24px; font: 400 30px/1.2 SplashSerif, Georgia, serif; letter-spacing: -.02em; }
+    #splash-bar { width: 180px; height: 2px; overflow: hidden; background: var(--border); }
+    #splash-bar div {
+      height: 100%; background: var(--accent); transform: scaleX(0); transform-origin: left;
+      transition: transform 1.2s cubic-bezier(.2, .7, .2, 1);
+    }
+    #splash-slow { height: 48px; margin: 20px 20px 0; text-align: center; color: var(--muted);
+      font: 14px/1.6 system-ui, sans-serif; visibility: hidden; }
+    #splash-slow a { color: var(--accent); }
+    #splash.slow #splash-slow { visibility: visible; }
+    #splash.done { opacity: 0; pointer-events: none; }
+    #splash.done #splash-dots { transform: scale(1.8); }
+    @keyframes splash-ripple {
+      0%, 60%, 100% { opacity: .14; transform: scale(1); }
+      25% { opacity: 1; transform: scale(1.7); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #splash, #splash-dots, #splash-bar div { transition: none; }
+      #splash-dots i { animation: none; opacity: .4; }
+    }
+  </style>
   <link rel="manifest" href="manifest.json">
 </head>
 <body>
+  <div id="splash" role="status" aria-label="Loading">
+    <div id="splash-dots" aria-hidden="true"></div>
+    <div id="splash-name">Shubham Agrawal</div>
+    <div id="splash-bar"><div></div></div>
+    <div id="splash-slow">This is taking longer than usual.<br>
+      <a href="">Reload</a> or <a href="resume.html">see my resume</a></div>
+  </div>
+  <script>
+    (() => {
+      const splash = document.getElementById('splash');
+      const dots = document.getElementById('splash-dots');
+      const bar = splash.querySelector('#splash-bar div');
+      for (let y = -5; y <= 5; y++) {
+        for (let x = -5; x <= 5; x++) {
+          const dot = document.createElement('i');
+          const distance = Math.hypot(x, y);
+          if (distance > 5.4) dot.className = 'off';
+          dot.style.setProperty('--d', `${(distance * 0.13).toFixed(2)}s`);
+          dots.append(dot);
+        }
+      }
+      const progress = (value) => { bar.style.transform = `scaleX(${value})`; };
+      requestAnimationFrame(() => requestAnimationFrame(() => progress(0.3)));
+
+      const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const slow = setTimeout(() => splash.classList.add('slow'), 20000);
+      // Fired by Flutter once the page is really on screen. Cached visits can be
+      // near instant, so hold briefly to avoid a flash.
+      addEventListener('flutter-first-frame', () => {
+        clearTimeout(slow);
+        progress(1);
+        setTimeout(() => {
+          splash.classList.add('done');
+          setTimeout(() => splash.remove(), still ? 0 : 600);
+        }, still ? 0 : Math.max(250, 900 - performance.now()));
+      }, { once: true });
+      window.splash = { progress };
+    })();
+  </script>
   <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>

@@ -9,8 +9,9 @@ class Storage {
     await _box.write(StorageKeys.DARK_THEME, darkTheme);
   }
 
-  Future<bool> getTheme() async =>
-      await _box.read(StorageKeys.DARK_THEME) ?? false;
+  /// Whether the visitor chose dark mode, or null if they never chose.
+  /// web/index.html and web/resume.html read the same saved value.
+  bool? getTheme() => _box.read<bool>(StorageKeys.DARK_THEME);
 
   Future<void> setHasSeenOnboarding(bool val) async {
     await _box.write(StorageKeys.hasSeenOnboarding, val);

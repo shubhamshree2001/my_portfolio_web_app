@@ -2,74 +2,67 @@ import 'package:flutter/material.dart';
 import 'package:my_portfolio_web_app/data/theme/app_colors.dart';
 
 class AppTextStyles {
-  static const regular12GreyPrimary = TextStyle(
-    color: Colors.grey,
-    fontSize: 12,
+  final AppColors _colors;
+
+  const AppTextStyles(this._colors);
+
+  static const serif = 'Fraunces';
+  static const sans = 'Inter';
+  static const mono = 'JetBrainsMono';
+
+  TextStyle display(double size) => TextStyle(
+        fontFamily: serif,
+        fontWeight: FontWeight.w400,
+        fontSize: size,
+        height: 1.1,
+        letterSpacing: size * -0.02,
+        color: _colors.text,
+      );
+
+  TextStyle get title => TextStyle(
+    fontFamily: serif,
+    fontWeight: FontWeight.w400,
+    letterSpacing: 0,
+    fontSize: 24,
+    height: 1.25,
+    color: _colors.text,
   );
 
-  static const bodySemiBoldWhite = TextStyle(
-    color: AppColors.white,
-    fontSize: 14,
-    fontWeight: FontWeight.w600,
-  );
-
-  static const body2RegularWhite = TextStyle(
-    color: AppColors.white,
-    fontSize: 16,
-  );
-
-  static const body2SemiBoldWhite = TextStyle(
-    color: AppColors.white,
-    fontSize: 16,
-    fontWeight: FontWeight.w600,
-  );
-
-  static const text12White70 = TextStyle(
-    color: Colors.white70,
-    fontSize: 12,
-  );
-
-  static const body18White600 = TextStyle(
-    color: AppColors.white,
+  TextStyle get lead => TextStyle(
+    fontFamily: sans,
+    letterSpacing: 0,
     fontSize: 18,
-    fontWeight: FontWeight.w600,
+    height: 1.6,
+    color: _colors.textMuted,
   );
 
-  static const heading1White = TextStyle(
-    color: AppColors.white,
-    fontSize: 32,
-    fontWeight: FontWeight.w600,
+  TextStyle get body => TextStyle(
+    fontFamily: sans,
+    letterSpacing: 0,
+    fontSize: 15,
+    height: 1.6,
+    color: _colors.textMuted,
   );
 
-  static const heading1800White = TextStyle(
-    color: AppColors.white,
-    fontSize: 32,
-    fontWeight: FontWeight.w800,
+  TextStyle get label => TextStyle(
+    fontFamily: sans,
+    letterSpacing: 0,
+    fontSize: 15,
+    height: 1.4,
+    fontWeight: FontWeight.w500,
+    color: _colors.text,
   );
 
-  static const heading2White = TextStyle(
-    color: AppColors.white,
-    fontSize: 24,
-    fontWeight: FontWeight.w600,
+  TextStyle get meta => TextStyle(
+    fontFamily: mono,
+    letterSpacing: 0,
+    fontSize: 12.5,
+    height: 1.6,
+    color: _colors.textMuted,
   );
+}
 
-  static const heading3White = TextStyle(
-    color: AppColors.white,
-    fontSize: 20,
-    fontWeight: FontWeight.w600,
-  );
-
-  static const heading3Black = TextStyle(
-    color: Colors.black,
-    fontSize: 20,
-    fontWeight: FontWeight.w600,
-  );
-
-  static const italic24Bold = TextStyle(
-    color: Colors.white,
-    fontSize: 24,
-    fontWeight: FontWeight.bold,
-    fontStyle: FontStyle.italic,
-    letterSpacing: 1.2,
-  );
+extension AppTextStylesContext on BuildContext {
+  /// Text styles in the current mode's colours.
+  AppTextStyles get textStyles => AppTextStyles(colors);
 }
